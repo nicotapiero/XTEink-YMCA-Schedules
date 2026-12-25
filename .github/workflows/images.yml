@@ -1,0 +1,24 @@
+name: Update schedules
+on:
+  schedule:
+    - cron: "17 10 * * *"   # UTC, early morning in Cambridge
+  push:
+    paths: ["converter/**", ".github/workflows/images.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: pip install -r converter/requirements.txt
+      - run: python3 converter/convert.py --out images
+      - name: Publish to the images branch
+        run: |
+          cd images
+          git init -b images
+          git add .
+          git -c user.name=actions -c user.email=actions@users.noreply.github.com commit -m "Update schedules"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" images

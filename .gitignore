@@ -1,0 +1,5 @@
+.pio/
+.venv/
+images/
+wifi.txt
+.DS_Store
