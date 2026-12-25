@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flash the X3 YMCA Schedules</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
+  </style>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+</head>
+<body>
+  <h1>X3 YMCA Schedules</h1>
+  <ol>
+    <li>Put a <code>wifi.txt</code> on the SD card: network name, then password, one per line.</li>
+    <li>Plug in the X3 with a USB data cable and wake it.</li>
+    <li>Use Chrome or Edge on a computer. Click Install and pick the serial port.</li>
+    <li>If asked about erasing the device, leave it unchecked.</li>
+  </ol>
+  <esp-web-install-button manifest="manifest.json"></esp-web-install-button>
+</body>
+</html>

@@ -1,8 +1,12 @@
 name: Build firmware
 on:
   push:
-    paths: ["firmware/**", ".github/workflows/firmware.yml"]
+    paths: ["firmware/**", "web/**", ".github/workflows/firmware.yml"]
   workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,8 +20,22 @@ jobs:
       - run: pip install platformio
       - run: pio run
         working-directory: firmware
-      - uses: actions/upload-artifact@v4
+      - name: Assemble the flashing site
+        run: |
+          mkdir site
+          cp web/index.html web/manifest.json site/
+          cp firmware/.pio/build/xteink/{bootloader,partitions,firmware}.bin site/
+          cp ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin site/
+      - uses: actions/upload-pages-artifact@v3
         with:
-          name: firmware
-          path: firmware/.pio/build/*/firmware.bin
-          include-hidden-files: true
+          path: site
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

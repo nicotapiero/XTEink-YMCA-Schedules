@@ -171,7 +171,31 @@ void firstSetup() {
   lastActivity = millis();
 }
 
+// A white "Z" in a black square, drawn over the current screen.
+void drawSleepBadge() {
+  uint8_t* fb = display.getFrameBuffer();
+  const int rowBytes = display.getDisplayWidthBytes();
+  const int size = 28, inset = 12;  // inset keeps it clear of the bezel
+  const int left = display.getDisplayWidth() - inset - size;
+  const int top = inset;
+
+  for (int y = 0; y < size; y++) {
+    for (int x = 0; x < size; x++) {
+      const bool inside = x >= 7 && x <= 20 && y >= 6 && y <= 21;
+      const bool bar = y <= 8 || y >= 19;
+      const bool diagonal = abs((x - 7) - (21 - y) * 13 / 15) <= 2;
+
+      uint8_t& pixels = fb[(top + y) * rowBytes + (left + x) / 8];
+      const uint8_t bit = 0x80 >> ((left + x) % 8);
+      if (inside && (bar || diagonal)) pixels |= bit;
+      else pixels &= ~bit;
+    }
+  }
+}
+
 void goToSleep() {
+  drawSleepBadge();
+  display.displayBuffer(EInkDisplay::FAST_REFRESH);
   display.deepSleep();  // the picture stays on screen
   freeink::PowerManager::powerDownRailsForSleep();
   freeink::PowerManager::deepSleepUntilPowerButton();
