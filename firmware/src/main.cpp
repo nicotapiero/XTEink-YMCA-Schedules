@@ -7,6 +7,8 @@
 #include <SDCardManager.h>
 #include <XteinkDetect.h>
 
+#include "update.h"
+
 constexpr int MAX_PAGES = 40;
 constexpr unsigned long IDLE_SLEEP_MS = 5UL * 60UL * 1000UL;
 
@@ -20,6 +22,7 @@ int pageCount = 0;
 // Menu entries, matching the file name prefixes and MENU in convert.py.
 const char* const CATEGORIES[] = {"pool", "group", "basketball"};
 constexpr int CATEGORY_COUNT = 3;
+constexpr int MENU_COUNT = CATEGORY_COUNT + 1;  // the last entry is "Update"
 
 // Remembered through deep sleep.
 RTC_DATA_ATTR bool inMenu = true;
@@ -105,13 +108,15 @@ bool selectPage(int step) {
 }
 
 void show(bool full) {
-  if (!inMenu && selectPage(0)) {
+  if (!inMenu && category < CATEGORY_COUNT && selectPage(0)) {
     showImage(pages[currentPage], full);
   } else {
     inMenu = true;
     showImage("menu_" + String(category) + ".bmp", full);
   }
 }
+
+bool haveImages() { return SdMan.exists("/images/menu_0.bmp"); }
 
 void readManifest() {
   const String text = SdMan.readFile("/images/manifest.txt");
@@ -124,6 +129,22 @@ void readManifest() {
     if (name.length()) pages[pageCount++] = name;
     start = end + 1;
   }
+}
+
+void runUpdate() {
+  showImage("updating.bmp", false);
+  const bool ok = updateImages();
+  pageCount = 0;
+  readManifest();
+  currentPage = 0;
+  if (ok) {
+    show(true);
+  } else {
+    showImage("failed.bmp", true);
+    delay(3000);
+    show(true);
+  }
+  lastActivity = millis();
 }
 
 void goToSleep() {
@@ -151,8 +172,8 @@ void setup() {
   }
   readManifest();
   if (!pageCount) {
-    showError(2, "No /images/manifest.txt");
-    return;
+    category = CATEGORY_COUNT;  // nothing to show yet: offer Update
+    inMenu = true;
   }
 
   show(true);
@@ -170,14 +191,18 @@ void loop() {
   if (input.wasPressed(InputManager::BTN_RIGHT) || input.wasPressed(InputManager::BTN_DOWN)) step = -1;
   if (input.wasPressed(InputManager::BTN_LEFT) || input.wasPressed(InputManager::BTN_UP)) step = 1;
 
-  if (pageCount) {
+  if (haveImages()) {
     if (inMenu) {
       if (step) {
-        category = (category + step + CATEGORY_COUNT) % CATEGORY_COUNT;
+        category = (category + step + MENU_COUNT) % MENU_COUNT;
         show(false);
       } else if (input.wasPressed(InputManager::BTN_CONFIRM)) {
-        inMenu = false;
-        show(true);
+        if (category == CATEGORY_COUNT) {
+          runUpdate();
+        } else {
+          inMenu = false;
+          show(true);
+        }
       }
     } else if (input.wasPressed(InputManager::BTN_BACK)) {
       inMenu = true;

@@ -152,11 +152,11 @@ def convert(pdf, name, out, portrait, threshold):
     return made
 
 
-MENU = ("Pool", "Group Exercise", "Basketball")  # same order as in main.cpp
+MENU = ("Pool", "Group Exercise", "Basketball", "Update")  # same order as in main.cpp
 
 
 def write_menus(out, portrait):
-    """One menu image per choice, with that choice highlighted."""
+    """A menu image per highlighted choice, plus the Wi-Fi status screens."""
     width, height = (HEIGHT, WIDTH) if portrait else (WIDTH, HEIGHT)
     font = ImageFont.load_default(size=48)
     names = []
@@ -164,7 +164,7 @@ def write_menus(out, portrait):
         menu = Image.new("L", (width, height), 255)
         draw = ImageDraw.Draw(menu)
         for i, label in enumerate(MENU):
-            middle = height // 2 + (i - 1) * 110
+            middle = height // 2 + round((i - (len(MENU) - 1) / 2) * 100)
             if i == selected:
                 draw.rectangle((40, middle - 45, width - 40, middle + 45), fill=0)
             draw.text((width // 2, middle), label, font=font, anchor="mm",
@@ -173,6 +173,13 @@ def write_menus(out, portrait):
             menu = menu.transpose(Image.Transpose.ROTATE_90)
         name = f"menu_{selected}.bmp"
         menu.convert("1", dither=Image.Dither.NONE).save(out / name)
+        names.append(name)
+    for name, message in (("updating.bmp", "Updating..."), ("failed.bmp", "Update failed")):
+        screen = Image.new("L", (width, height), 255)
+        ImageDraw.Draw(screen).text((width // 2, height // 2), message, font=font, anchor="mm", fill=0)
+        if portrait:
+            screen = screen.transpose(Image.Transpose.ROTATE_90)
+        screen.convert("1", dither=Image.Dither.NONE).save(out / name)
         names.append(name)
     return names
 
