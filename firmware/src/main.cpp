@@ -7,6 +7,7 @@
 #include <SDCardManager.h>
 #include <XteinkDetect.h>
 
+#include "setup_text.h"
 #include "update.h"
 
 constexpr int MAX_PAGES = 40;
@@ -147,6 +148,29 @@ void runUpdate() {
   lastActivity = millis();
 }
 
+void showText(const uint8_t* text) {
+  display.clearScreen(0xFF);
+  display.drawImage(text, (display.getDisplayWidth() - TEXT_WIDTH) / 2,
+                    (display.getDisplayHeight() - TEXT_HEIGHT) / 2, TEXT_WIDTH, TEXT_HEIGHT, true);
+  display.displayBuffer(EInkDisplay::FULL_REFRESH);
+}
+
+// First run: the card has no images yet, so fetch them all.
+void firstSetup() {
+  showText(SETUP_TEXT);
+  if (updateImages()) {
+    pageCount = 0;
+    readManifest();
+    currentPage = 0;
+    category = 0;
+    inMenu = true;
+    show(true);
+  } else {
+    showText(SETUP_FAILED_TEXT);
+  }
+  lastActivity = millis();
+}
+
 void goToSleep() {
   display.deepSleep();  // the picture stays on screen
   freeink::PowerManager::powerDownRailsForSleep();
@@ -171,12 +195,11 @@ void setup() {
     return;
   }
   readManifest();
-  if (!pageCount) {
-    category = CATEGORY_COUNT;  // nothing to show yet: offer Update
-    inMenu = true;
+  if (haveImages()) {
+    show(true);
+  } else {
+    firstSetup();
   }
-
-  show(true);
 }
 
 void loop() {
@@ -191,7 +214,9 @@ void loop() {
   if (input.wasPressed(InputManager::BTN_RIGHT) || input.wasPressed(InputManager::BTN_DOWN)) step = -1;
   if (input.wasPressed(InputManager::BTN_LEFT) || input.wasPressed(InputManager::BTN_UP)) step = 1;
 
-  if (haveImages()) {
+  if (!haveImages()) {
+    if (input.wasPressed(InputManager::BTN_CONFIRM)) firstSetup();
+  } else {
     if (inMenu) {
       if (step) {
         category = (category + step + MENU_COUNT) % MENU_COUNT;

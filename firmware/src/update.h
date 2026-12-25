@@ -6,6 +6,14 @@
 #include <SDCardManager.h>
 #include <WiFi.h>
 
+// Optional built-in Wi-Fi details, used when the card has no wifi.txt.
+#if __has_include("secrets.h")
+#include "secrets.h"
+#else
+#define WIFI_SSID ""
+#define WIFI_PASSWORD ""
+#endif
+
 const char* const BASE_URL =
     "https://raw.githubusercontent.com/nicotapiero/XTEink-YMCA-Schedules/images/";
 
@@ -15,12 +23,16 @@ inline bool connectWifi() {
   if (text.startsWith("\xEF\xBB\xBF")) text.remove(0, 3);  // byte order mark
   text.replace("\r", "");
   const int first = text.indexOf('\n');
-  const String ssid = first < 0 ? text : text.substring(0, first);
+  String ssid = first < 0 ? text : text.substring(0, first);
   String password = first < 0 ? String() : text.substring(first + 1);
   const int second = password.indexOf('\n');
   if (second >= 0) password.remove(second);
   if (!ssid.length()) {
-    Serial.println("wifi.txt is missing or empty");
+    ssid = WIFI_SSID;
+    password = WIFI_PASSWORD;
+  }
+  if (!ssid.length()) {
+    Serial.println("No wifi.txt on the card and no secrets.h in the build");
     return false;
   }
 
