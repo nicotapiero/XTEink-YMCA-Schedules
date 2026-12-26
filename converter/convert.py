@@ -199,6 +199,8 @@ def main():
             parser_ = PdfLinks()
             parser_.feed(fetch(PAGE).decode("utf-8", "replace"))
             if not parser_.links:
+                html = fetch(PAGE).decode("utf-8", "replace")
+                print(f"Got {len(html)} characters:\n{html[:1500]}")
                 raise SystemExit("No PDF links found; the page may have changed.")
             for i, url in enumerate(parser_.links):
                 path = Path(tmp) / f"{i}.pdf"
